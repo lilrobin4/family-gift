@@ -14,14 +14,24 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
  const base=`http://127.0.0.1:${server.address().port}/api/`;
  const call=async(path,data,token,cookie)=>{const res=await fetch(base+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(cookie?{Cookie:cookie}:{})},body:data?JSON.stringify(data):undefined});return {status:res.status,body:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};};
  try{
-  const c=await call('rooms',{name:'Alex',recipient:'Mom',occasion:'Holiday surprise',budget:150,currency:'USD',revealAt:new Date(Date.now()+86400000).toISOString(),demo:true});assert.equal(c.status,201);
+  const c=await call('rooms',{name:'Alex',recipient:'Mom',occasion:'Christmas surprise',description:' A thank-you gift from the grandchildren. ',budget:150,currency:'USD',revealAt:new Date(Date.now()+86400000).toISOString(),demo:true});assert.equal(c.status,201);
   const {token,room}=c.body;const path='rooms/'+room.id;
+  assert.equal(room.occasion,'Christmas surprise');
+  assert.equal(room.description,'A thank-you gift from the grandchildren.');
   assert.equal(room.paid,40);
   assert.equal(room.members.find(x=>x.name==='Sam').payment.status,'pending');
   assert.equal((await call(path)).status,403);
-  assert.equal((await call(path+'/recipient',null,room.recipientToken)).body.gift,null);
+  const beforeReveal=(await call(path+'/recipient',null,room.recipientToken)).body;
+  assert.equal(beforeReveal.gift,null);
+  assert.equal(beforeReveal.description,undefined);
   const joined=await call(path+'/join',{name:'Maya'},room.invite);const memberToken=joined.body.token;
   assert.equal(joined.body.room.recipientToken,undefined);
+  assert.equal(joined.body.room.description,room.description);
+  assert.equal((await call(path+'/details',{occasion:'Birthday',description:'Unauthorized'},memberToken)).status,403);
+  assert.equal((await call(path+'/details',{occasion:'Birthday',description:'x'.repeat(501)},token)).status,400);
+  const edited=await call(path+'/details',{occasion:'Birthday',description:'Surprise for Mom.\nFrom all of us.'},token);
+  assert.equal(edited.status,200);
+  assert.equal(edited.body.occasion,'Birthday');
   assert.equal((await call(path+'/select',{ideaId:room.ideas[0].id},memberToken)).status,403);
   const voters=await Promise.all(Array.from({length:5},(_,i)=>call(path+'/join',{name:'Member '+i},room.invite)));
   await Promise.all(voters.map(v=>call(path+'/vote',{ideaId:room.ideas[0].id},v.body.token)));
@@ -34,6 +44,7 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
   const m=await call(path,null,memberToken);assert.equal(m.body.messages.filter(x=>x.name==='Maya').length,1);
   store.close();store=await localStore(join(dir,'test.sqlite'));
   assert.equal((await call(path,null,token)).body.recipient,'Mom');
+  assert.equal((await call(path,null,memberToken)).body.description,'Surprise for Mom.\nFrom all of us.');
   await call(path+'/pledge',{amount:50},token);
   const pledged=await call(path+'/pledge',{amount:25},memberToken);assert.equal(pledged.body.pledged,140);
   const changed=await call(path+'/pledge',{amount:20},memberToken);assert.equal(changed.body.pledged,135);
@@ -116,12 +127,15 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
   assert.equal(usdtConfirmed.body.paid,0.000001);
   const legacy = (await call('rooms',{name:'Legacy host',recipient:'Legacy recipient',occasion:'Birthday',budget:50,currency:'USD',revealAt:new Date(Date.now()+86400000).toISOString(),demo:true})).body;
   const legacyPath = 'rooms/'+legacy.room.id;
-  await store.update(legacy.room.id, r => { r.demo = false; });
+  await store.update(legacy.room.id, r => { r.demo = false; delete r.description; });
   assert.equal((await call(legacyPath+'/claim',{},legacy.token)).status,401);
   assert.equal((await call(legacyPath+'/claim',{},null,account.cookie)).status,403);
   assert.equal((await call(legacyPath+'/claim',{},legacy.token,account.cookie)).body.me.accountHost,true);
   assert.equal((await call(legacyPath,null,legacy.token)).status,403);
   assert.equal((await call(legacyPath,null,null,account.cookie)).body.me.host,true);
+  assert.equal((await call(legacyPath,null,null,account.cookie)).body.description,'');
+  assert.equal((await call(legacyPath+'/details',{occasion:'Christmas surprise',description:'A shared gift.'},null,account.cookie)).body.description,'A shared gift.');
+  assert.equal((await call(legacyPath+'/details',{occasion:'Christmas surprise',description:''},null,account.cookie)).body.description,'');
   assert.equal((await call('account/logout',{},null,account.cookie)).status,200);
   assert.equal((await asOrganizer('',null)).status,403);
   assert.equal((await call(path+'/close-vote',{},memberToken)).status,403);
@@ -132,10 +146,12 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
   assert.equal((await call(path+'/recipient',null,room.recipientToken)).body.ready,false);
   await call(path+'/reveal',{},token);
   const surprise=await call(path+'/recipient',null,room.recipientToken);assert.equal(surprise.body.ready,true);assert.equal(surprise.body.gift.title,room.ideas[0].title);assert.equal(surprise.body.messages.length,3);
+  assert.equal(surprise.body.description,undefined);
   assert.equal((await call(path+'/message',{text:'late'},memberToken)).status,409);
   const lateReport={methodId:paypal.id,amount:8,senderName:'Member 1',transactionId:'LOCAL-AUDIT-FAKE'};
   assert.equal((await call(path+'/payment',lateReport,voters[1].body.token)).status,200);
   await call(path+'/delete',{},token);assert.equal((await call(path,null,token)).status,403);assert.equal((await call(path+'/recipient',null,room.recipientToken)).status,403);
+  assert.equal((await store.get(room.id)).description,undefined);
  }finally{server.close();store.close();await rm(dir,{recursive:true,force:true});}
 });
 

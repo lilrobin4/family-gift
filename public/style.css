@@ -276,6 +276,21 @@ header {
 .room-banner .little-gift { width: 130px; height: 128px; margin-top: -16px; transform: none; }
 .room-banner .room-bell { width: 105px; height: auto; filter: drop-shadow(0 7px 11px #0a1c13a0); }
 .room-banner-right .btn { background: var(--champagne); border-color: #b88e54; color: var(--pine-dark); box-shadow: 0 3px #80613a; }
+.room-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 6px 24px;
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tile-mint);
+}
+.room-details > div { flex: 1 1 240px; min-width: 0; }
+.room-details h2 { margin-bottom: 6px; font-size: 15px; }
+.room-details p { line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.room-details .text-btn { text-decoration: underline; padding-block: 6px; }
 .funding-summary > div { background: var(--tile-rose); }
 .funding-summary > div:nth-child(2) { background: var(--tile-mint); }
 .funding-summary > div:nth-child(3) { background: var(--tile-gold); }

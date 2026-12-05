@@ -7,6 +7,10 @@ const token = () => randomBytes(24).toString('base64url');
 const hash = v => createHash('sha256').update(v || '').digest('hex');
 const fail = (message, status=400) => { throw Object.assign(new Error(message), { status }); };
 const str = (v, max=100) => { if (typeof v !== 'string' || !v.trim() || v.trim().length > max) fail(`Please enter text between 1 and ${max} characters.`); return v.trim(); };
+function roomDescription(value = '') {
+  if (typeof value !== 'string' || value.length > 500) fail('Use up to 500 characters for the gift description.');
+  return value.trim();
+}
 function amount(value, currency) {
   const isNumber = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   const number = isNumber ? Number(value) : NaN;
@@ -44,7 +48,7 @@ function view(r,m) {
     ? { id:method.id, type:method.type, label:method.label, disabled:true }
     : method);
   return {
-    id:r.id, recipient:r.recipient, occasion:r.occasion, budget:r.budget, currency:r.currency,
+    id:r.id, recipient:r.recipient, occasion:r.occasion, description:r.description ?? '', budget:r.budget, currency:r.currency,
     revealAt:r.revealAt, selected:r.selected, votingClosed:locked, revealed:open(r), demo:r.demo,
     fundingClosed:!!r.fundingClosed, me:{id:m.id,name:m.name,host,accountHost:host && !!r.ownerId},
     members, methods, myPayment:payments[m.id] || null,
@@ -86,7 +90,7 @@ export async function handle(req,res,store) {
       const date=new Date(b.revealAt); if (!Number.isFinite(+date) || +date<Date.now()-60000) fail('Choose a future reveal date.');
       if (typeof b.currency !== 'string' || !Object.hasOwn(currencies,b.currency)) fail('Choose a supported currency.');
       if (demo && b.currency !== 'USD') fail('Choose a supported currency.');
-      const r={id,host,ownerId:demo ? null : account.id,recipient:str(b.recipient,50),occasion:str(b.occasion,60),budget:amount(b.budget,b.currency),currency:b.currency,revealAt:date.toISOString(),invite:token(),recipientToken:token(),members:[{id:host,name:str(b.name,40),secret:secret ? hash(secret) : null}],ideas:[],votes:{},pledges:{},payments:{},methods:[],messages:[],selected:null,revealed:false,demo};
+      const r={id,host,ownerId:demo ? null : account.id,recipient:str(b.recipient,50),occasion:str(b.occasion,60),description:roomDescription(b.description),budget:amount(b.budget,b.currency),currency:b.currency,revealAt:date.toISOString(),invite:token(),recipientToken:token(),members:[{id:host,name:str(b.name,40),secret:secret ? hash(secret) : null}],ideas:[],votes:{},pledges:{},payments:{},methods:[],messages:[],selected:null,revealed:false,demo};
       if (demo) {
         for (const name of ['Lena','Sam','Jo']) r.members.push({id:token(),name,secret:hash(token())});
         r.ideas=[{id:token(),title:'A pottery afternoon',note:'Something to make, a memory to keep. A class for two at the little studio downtown.',price:85,category:'Experience',author:r.members[1].id,url:''},{id:token(),title:'The Sunday coffee kit',note:'A beautiful pour-over set for those wonderfully slow Sunday mornings.',price:65,category:'Something lovely',author:r.members[2].id,url:''},{id:token(),title:'Our family recipe book',note:'All our handwritten recipes, gathered into one very special book.',price:45,category:'Made with love',author:r.members[3].id,url:''}];
@@ -102,7 +106,7 @@ export async function handle(req,res,store) {
       }
       await store.create(r); return send(res,{token:secret,room:view(r,r.members[0])},201);
     }
-    const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(join|claim|ideas|vote|pledge|funding|method|disable-method|payment|review-payment|close-vote|message|select|reveal|recipient|delete))?$/);
+    const match=url.pathname.match(/^\/api\/rooms\/([a-f0-9]{16})(?:\/(join|claim|details|ideas|vote|pledge|funding|method|disable-method|payment|review-payment|close-vote|message|select|reveal|recipient|delete))?$/);
     if (!match) fail('Not found.',404);
     const [,id,action]=match;
     if(req.method==='GET') {
@@ -125,7 +129,7 @@ export async function handle(req,res,store) {
         const secret=token(); const m={id:token(),name:str(b.name,40),secret:hash(secret)};r.members.push(m);return {token:secret,room:view(r,m)};
       }
       const m=member(r,auth,account); const isHost=m.id===r.host;
-      if(['select','reveal','delete','close-vote','claim','funding','method','disable-method','review-payment'].includes(action)&&!isHost) fail('Only the organizer can do that.',403);
+      if(['select','reveal','delete','close-vote','claim','details','funding','method','disable-method','review-payment'].includes(action)&&!isHost) fail('Only the organizer can do that.',403);
       if (action === 'claim') {
         if (!account) fail('Sign in as the organizer first.',401);
         if (r.demo || r.ownerId) fail('This room cannot be linked to another account.',409);
@@ -146,6 +150,9 @@ export async function handle(req,res,store) {
         if(r.fundingClosed) fail('Contributions are closed.',409);
         if(r.payments?.[m.id]?.status==='confirmed') fail('A confirmed contribution cannot be changed.',409);
         r.pledges ||= {}; r.pledges[m.id]=amount(b.amount,r.currency);
+      } else if(action==='details') {
+        r.occasion = str(b.occasion,60);
+        r.description = roomDescription(b.description);
       } else if(action==='funding') {
         if (typeof b.closed !== 'boolean') fail('Invalid request.');
         r.fundingClosed = b.closed;
@@ -194,7 +201,7 @@ export async function handle(req,res,store) {
       } else if(action==='reveal') {
         if(!r.selected) fail('Choose the final gift first.');r.revealed=true;
       } else if(action==='delete') {
-        r.members=[];r.pledges={};r.payments={};r.methods=[];r.ideas=[];r.messages=[];r.votes={};r.ownerId=null;r.invite=token();r.recipientToken=token();r.recipient='Deleted room';return {deleted:true};
+        r.members=[];r.pledges={};r.payments={};r.methods=[];r.ideas=[];r.messages=[];r.votes={};r.ownerId=null;r.invite=token();r.recipientToken=token();r.recipient='Deleted room';delete r.description;return {deleted:true};
       } else fail('Not found.',404);
       return view(r,m);
     });send(res,result);
