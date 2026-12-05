@@ -33,15 +33,15 @@ header nav { gap: 10px; }
   font-weight: 700;
   white-space: nowrap;
 }
-.nav-home {
+a.nav-tile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--tile-rose);
   text-align: center;
   text-decoration: none;
 }
-.nav-home[aria-current="page"] { border-color: currentColor; }
+.nav-home { background: var(--tile-rose); }
+.site-header .nav-tile[aria-current="page"] { border-color: currentColor; }
 .nav-how { background: var(--tile-gold); }
 .nav-join { background: var(--tile-blue); }
 .nav-create { background: var(--tile-mint); }
@@ -410,12 +410,63 @@ input, select, textarea, .vote-btn, .skip { background-color: var(--field-surfac
 .payment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .payment-actions .btn { white-space: normal; }
 .funding-notice { margin: 18px 0 0; padding: 12px 14px; border-radius: 9px; background: var(--tile-gold); }
-.owned-rooms { margin: 0 0 18px; padding: 0; list-style: none; }
-.owned-rooms li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-.owned-rooms li a { font-weight: 700; }
-.owned-rooms li span { color: var(--muted); margin-inline-start: 8px; }
+.organizer-page {
+  width: min(1120px, calc(100% - 64px));
+  min-height: 50vh;
+  margin: 32px auto 64px;
+}
+.organizer-profile, .owned-rooms-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.organizer-profile {
+  margin-bottom: 32px;
+  padding: clamp(20px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--tile-mint);
+}
+.organizer-profile h1 {
+  margin: 0 0 10px;
+  font-size: clamp(29px, 4vw, 46px);
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+.organizer-profile p { line-height: 1.55; overflow-wrap: anywhere; }
+.organizer-profile .text-btn { text-decoration: underline; }
+.owned-rooms-heading { margin-bottom: 16px; }
+.owned-rooms-heading h2 { font-size: 24px; }
+.owned-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.owned-rooms li a {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.owned-rooms li a:hover { border-color: var(--pine); background: var(--tile-mint); }
+.owned-rooms li strong { font-size: 20px; }
+.owned-room-occasion { color: var(--muted); font-size: 13px; }
+.owned-room-action { margin-top: 4px; color: var(--pine-dark); font-size: 14px; font-weight: 700; text-decoration: underline; }
+.owned-rooms-message { padding: 18px 20px; border: 1px dashed var(--line); border-radius: 14px; }
 
 @media (max-width: 620px) {
+  .organizer-page { width: calc(100% - 32px); margin-top: 20px; }
   .site-header .brand-mark { width: 155px; }
   footer { justify-content: space-between; }
   .site-header nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }

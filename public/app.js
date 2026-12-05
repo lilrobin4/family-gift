@@ -66,12 +66,14 @@ const header = () => `<header class="site-header">${brand()}
   <nav><a class="nav-tile nav-home" href="#"${!location.hash ? ' aria-current="page"' : ''}>${t('Home')}</a>
     <button class="nav-tile nav-how" data-action="how">${t('How it works')}</button>
     <button class="nav-tile nav-join" data-action="join">${t('Join a room')}</button>
-    <button class="nav-tile nav-join" data-action="account">${t(organizerAccount ? 'My rooms' : 'Organizer sign in')}</button>
+    ${organizerAccount
+      ? `<a class="nav-tile nav-join" href="#my-rooms"${location.hash === '#my-rooms' ? ' aria-current="page"' : ''}>${t('My rooms')}</a>`
+      : `<button class="nav-tile nav-join" data-action="account">${t('Organizer sign in')}</button>`}
     <button class="nav-tile nav-create" data-action="create">${t('Create a room')}</button></nav>
   ${languageSelect()}</header>`;
 const footer=()=>`<footer>${brand(true)}<button class="text-btn" data-action="privacy">${t("Privacy & care")}</button></footer>`;
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),4000);}
-async function api(path, data, auth) { const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:data?JSON.stringify(data):undefined});const b=await r.json();if(!r.ok) throw new Error(b.error);return b; }
+async function api(path, data, auth) { const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:data?JSON.stringify(data):undefined});const b=await r.json();if(!r.ok) throw Object.assign(new Error(b.error),{status:r.status});return b; }
 function modal(html){const m=$('#modal');m.innerHTML=`<button class="close" aria-label="${t("Close dialog")}" data-action="close">×</button>${html}`;if(!m.open)m.showModal();m.querySelector('input:not([type="hidden"]),textarea,button:not(.close)')?.focus();}
 const christmasBell = (className = '') => `<img class="christmas-bell ${className}" src="/christmas-bell.png" alt="" width="240" height="286">`;
 
@@ -89,12 +91,51 @@ function accountForm(mode = 'login') {
 }
 
 async function showMyRooms() {
-  const { rooms } = await api('account/rooms');
-  const entries = rooms.map(item => `<li><a href="#room/${item.id}" data-open-room>${esc(item.recipient)}</a> <span>${esc(t(item.occasion))}</span></li>`);
-  modal(`<h2>${t('My rooms')}</h2><p>${t('Signed in as {username}.', { username: esc(organizerAccount.username) })}</p>
-    ${entries.length ? `<ul class="owned-rooms">${entries.join('')}</ul>` : `<p>${t('You have not created a gift room yet.')}</p>`}
-    <div class="payment-actions"><button class="btn coral" data-action="create">${t('Create a room')}</button>
-    <button class="text-btn" data-action="sign-out">${t('Sign out')}</button></div>`);
+  room = null;
+  $('#app').innerHTML = header() + `<main id="main" class="organizer-page" tabindex="-1">
+    <section class="organizer-profile" aria-labelledby="organizer-heading">
+      <div>
+        <h1 id="organizer-heading">${t('Organizer profile')}</h1>
+        <p>${organizerAccount
+          ? t('Signed in as {username}.', { username: `<strong>${esc(organizerAccount.username)}</strong>` })
+          : t('Sign in to manage the gift rooms you organize.')}</p>
+      </div>
+      ${organizerAccount
+        ? `<button class="text-btn" data-action="sign-out">${t('Sign out')}</button>`
+        : `<button class="btn coral" data-action="account">${t('Organizer sign in')}</button>`}
+    </section>
+    ${organizerAccount ? `<section aria-labelledby="owned-rooms-heading">
+      <div class="owned-rooms-heading">
+        <h2 id="owned-rooms-heading">${t('My rooms')}</h2>
+        <button class="btn coral small" data-action="create">${icon('plus')} ${t('Create a room')}</button>
+      </div>
+      <div id="owned-rooms" aria-live="polite" aria-busy="true"><p>${t('Loading your rooms…')}</p></div>
+    </section>` : ''}
+  </main>` + footer();
+  $('#main').focus({ preventScroll:true });
+  if (!organizerAccount) return;
+
+  const list = $('#owned-rooms');
+  try {
+    const { rooms } = await api('account/rooms');
+    if (!list.isConnected || location.hash !== '#my-rooms') return;
+    list.innerHTML = rooms.length ? `<ul class="owned-rooms">${rooms.map(item => `
+      <li><a href="#room/${esc(item.id)}">
+        <span class="owned-room-occasion">${esc(t(item.occasion))}</span>
+        <strong>${esc(item.recipient)}</strong>
+        <span class="owned-room-action">${t('Open gift room')} <span aria-hidden="true">→</span></span>
+      </a></li>`).join('')}</ul>` : `<p class="owned-rooms-message">${t('You have not created a gift room yet.')}</p>`;
+  } catch (error) {
+    if (!list.isConnected || location.hash !== '#my-rooms') return;
+    if (error.status === 401) {
+      organizerAccount = null;
+      await showMyRooms();
+    } else {
+      list.textContent = errorMessage(error.message);
+    }
+  } finally {
+    list.removeAttribute('aria-busy');
+  }
 }
 
 async function claimCurrentRoom() {
@@ -290,6 +331,7 @@ document.addEventListener('keydown', event => {
 });
 async function route(){clearInterval(poll);const [kind,id,key]=location.hash.slice(1).split('/');if(kind==='main'){document.querySelector('main')?.focus();return;}window.scrollTo(0,0);if(!kind){home();return;}
  try{
+  if(location.hash==='#my-rooms'){await showMyRooms();return;}
   if(kind==='access'){
     const existing = await existingRoom(id);
     if (!existing) {
@@ -339,12 +381,6 @@ document.addEventListener('click',async e=>{
    main?.scrollIntoView({block:'start'});
    return;
  }
- const openRoom = e.target.closest('[data-open-room]');
- if(openRoom) {
-   $('#modal').close();
-   if(openRoom.hash===location.hash) { e.preventDefault(); await route(); }
-   return;
- }
  const b=e.target.closest('button');if(!b)return;try{
  if(b.dataset.tab){selectRoomTab(b.dataset.tab);return;}
  if(b.dataset.vote){await mutate('vote',{ideaId:b.dataset.vote});toast(t("Your vote is tucked away. You can change it until voting closes."));return;}
@@ -392,14 +428,14 @@ document.addEventListener('click',async e=>{
  if(b.dataset.accountMode){accountForm(b.dataset.accountMode);return;}
  if(a==='account') {
    accountIntent=null;
-   if(organizerAccount) await showMyRooms(); else accountForm();
+   accountForm();
    return;
  }
  if(a==='sign-out') {
    await api('account/logout',{});
    organizerAccount=null;
    $('#modal').close();
-   if (room?.me.accountHost) location.hash='';
+   if (location.hash==='#my-rooms' || room?.me.accountHost) location.hash='';
    else if (room) renderRoom();
    else await route();
    return;
@@ -443,12 +479,16 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const b=f.querySelector('button[type="submit"],button');b.disabled=true;busy=true;const data=Object.fromEntries(new FormData(f));try{
  if(f.id==='account-form') {
    organizerAccount=(await api('account/'+f.dataset.mode,data)).account;
-   if(room) renderRoom(); else home();
    const intent=accountIntent;
    accountIntent=null;
+   if (!intent) {
+     $('#modal').close();
+     if(location.hash==='#my-rooms') await route(); else location.hash='#my-rooms';
+     return;
+   }
+   if(room) renderRoom(); else home();
    if(intent==='create') createForm();
    else if(intent==='claim') await claimCurrentRoom();
-   else await showMyRooms();
  }
  if(f.id==='create-form'){data.revealAt=new Date(data.revealAt).toISOString();enter(await api('rooms',data));}
  if(f.id==='details-form'){
@@ -479,7 +519,7 @@ document.addEventListener('change', async event => {
   applyLanguage();
   const kind = location.hash.slice(1).split('/')[0];
   if (kind === 'room' && room) renderRoom();
-  else if (kind === 'join' || kind === 'gift') await route();
+  else if (kind === 'my-rooms' || kind === 'join' || kind === 'gift') await route();
   else home();
   if (name !== undefined && $('#join-form')) $('#join-form input[name="name"]').value = name;
   $(inDialog ? '#modal [data-language]' : '.site-header [data-language]')?.focus({ preventScroll: true });

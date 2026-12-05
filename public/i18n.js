@@ -5,6 +5,10 @@ const storageKey = 'family-gift-language';
 const copy = {
   'Organizer sign in': ['Masuk sebagai penyelenggara', '组织者登录'],
   'My rooms': ['Ruang saya', '我的房间'],
+  'Organizer profile': ['Profil penyelenggara', '组织者主页'],
+  'Sign in to manage the gift rooms you organize.': ['Masuk untuk mengelola ruang hadiahmu.', '登录后即可管理你创建的礼物房间。'],
+  'Loading your rooms…': ['Memuat ruangmu…', '正在加载你的房间…'],
+  'Open gift room': ['Buka ruang hadiah', '打开礼物房间'],
   'Create organizer account': ['Buat akun penyelenggara', '创建组织者账户'],
   'Members can still join with an invitation and enter their name.': ['Anggota cukup membuka tautan undangan dan memasukkan nama.', '成员只需打开邀请链接并填写姓名即可加入。'],
   'Username': ['Nama pengguna', '用户名'],
