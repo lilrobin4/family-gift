@@ -11,6 +11,24 @@ function roomDescription(value = '') {
   if (typeof value !== 'string' || value.length > 500) fail('Use up to 500 characters for the gift description.');
   return value.trim();
 }
+const transactionIdPattern = /^[A-Za-z0-9_-]{20,180}$/;
+const explorerTransactionPath = /\/(?:tx|txn|transactions?|txid)\/([A-Za-z0-9_-]{20,180})\/?$/i;
+
+function cryptoPaymentProof(input) {
+  const invalid = 'Enter a valid transaction hash, signature, or HTTPS explorer link.';
+  if (typeof input !== 'string' || input.length > 1024) fail(invalid);
+  const value = input.trim();
+  if (transactionIdPattern.test(value)) return { transactionHash: value };
+
+  const url = URL.parse(value);
+  if (!/^https:\/\/\S+$/i.test(value) || url?.protocol !== 'https:' || url.username || url.password) fail(invalid);
+  // Some explorers use a fragment route instead of a URL path.
+  const fragmentPath = url.hash.slice(1).split('?')[0];
+  const transactionHash = url.pathname.match(explorerTransactionPath)?.[1] ?? fragmentPath.match(explorerTransactionPath)?.[1];
+  if (!transactionHash) fail(invalid);
+  return { transactionHash, transactionUrl: url.href };
+}
+
 function amount(value, currency) {
   const isNumber = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   const number = isNumber ? Number(value) : NaN;
@@ -181,7 +199,7 @@ export async function handle(req,res,store) {
         const proof={};
         if(method.type==='bank') {proof.sourceBank=str(b.sourceBank,60);proof.senderName=str(b.senderName,80);proof.reference=str(b.reference,100);}
         if(method.type==='paypal') {proof.senderName=str(b.senderName,80);proof.transactionId=str(b.transactionId,120);}
-        if(method.type==='crypto') {proof.transactionHash=str(b.transactionHash,180);if(!/^[A-Za-z0-9_-]{20,180}$/.test(proof.transactionHash)) fail('Enter a valid transaction hash or signature.');}
+        if(method.type==='crypto') Object.assign(proof, cryptoPaymentProof(b.transactionHash));
         r.pledges ||= {};r.pledges[m.id]=value;
         r.payments[m.id]={id:token(),amount:value,methodId:method.id,status:'pending',proof,submittedAt:new Date().toISOString()};
       } else if(action==='review-payment') {

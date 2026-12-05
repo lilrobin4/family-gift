@@ -73,10 +73,30 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
   assert.equal((await call(path+'/payment',revisedFields,memberToken)).status,409);
   const confirmed=await call(path+'/review-payment',{memberId:mayaId,decision:'confirmed',version:latest.version},token);
   assert.equal(confirmed.body.paid,65);
-  const cryptoSubmitted=await call(path+'/payment',{methodId:crypto.id,amount:12,transactionHash:'3YxU31MMvYMNtNT5mLPTFWXq6TDTycPLXGgU1yxPm4Na'},voters[0].body.token);
+  const signature='3YxU31MMvYMNtNT5mLPTFWXq6TDTycPLXGgU1yxPm4Na';
+  const cryptoMember=voters[0].body;
+  const reportCrypto=transactionHash=>call(path+'/payment',{methodId:crypto.id,amount:12,transactionHash},cryptoMember.token);
+  const cryptoSubmitted=await reportCrypto(signature);
   assert.equal(cryptoSubmitted.body.members.find(x=>x.name==='Member 0').payment.status,'pending');
-  const pendingCrypto=(await call(path,null,token)).body.members.find(m=>m.id===voters[0].body.room.me.id).payment;
-  const rejected=await call(path+'/review-payment',{memberId:voters[0].body.room.me.id,decision:'rejected',version:pendingCrypto.version},token);assert.equal(rejected.body.paid,65);
+  const cryptoMemberId=cryptoMember.room.me.id;
+  assert.deepEqual((await call(path,null,token)).body.paymentProofs[cryptoMemberId],{transactionHash:signature});
+  const ethereumHash='0x'+'ab'.repeat(32);
+  const tronHash='cd'.repeat(32);
+  for (const [url,hash] of [
+    [`https://etherscan.io/tx/${ethereumHash}`,ethereumHash],
+    [`https://tronscan.org/#/transaction/${tronHash}`,tronHash],
+    [`https://explorer.solana.com/tx/${signature}?cluster=devnet`,signature],
+  ]) {
+    const submitted=await reportCrypto(url);
+    assert.equal(submitted.status,200);
+    assert.equal(submitted.body.paymentProofs,undefined);
+    assert.deepEqual((await call(path,null,token)).body.paymentProofs[cryptoMemberId],{transactionHash:hash,transactionUrl:url});
+  }
+  for (const invalid of [`http://etherscan.io/tx/${ethereumHash}`,`https://etherscan.io/address/${ethereumHash}`,`https://user@etherscan.io/tx/${ethereumHash}`]) {
+    assert.equal((await reportCrypto(invalid)).status,400);
+  }
+  const pendingCrypto=(await call(path,null,token)).body.members.find(m=>m.id===cryptoMemberId).payment;
+  const rejected=await call(path+'/review-payment',{memberId:cryptoMemberId,decision:'rejected',version:pendingCrypto.version},token);assert.equal(rejected.body.paid,65);
   assert.equal((await call(path+'/pledge',{amount:1},memberToken)).status,409);
   assert.equal((await call(path+'/payment',{methodId:bank.id,amount:1,sourceBank:'Mandiri',senderName:'Maya',reference:'TRX-2'},memberToken)).status,409);
   const credentials={username:'Example_Organizer',password:'a fictional password for local tests'};
