@@ -81,6 +81,18 @@ function view(r,m) {
 }
 async function body(req) { let s=''; for await (const c of req) { s+=c; if (s.length>20000) fail('Request is too large.',413); } try { return JSON.parse(s || '{}'); } catch { fail('Invalid request.'); } }
 const send = (res,data,status=200) => { res.writeHead(status, {'Content-Type':'application/json','Cache-Control':'no-store'}); res.end(JSON.stringify(data)); };
+const staticFiles = new Set([
+  'index.html', 'app.js', 'i18n.js', 'currencies.js', 'style.css',
+  'family-gift-logo.png', 'family-gift-icon.png', 'christmas-evergreen.jpg',
+  'christmas-bell.png', 'christmas-gift-wrapping.webp',
+  'fonts/fraunces-regular.woff2', 'fonts/fraunces-italic.woff2', 'fonts/fraunces-OFL.txt',
+]);
+const mediaTypes = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
+};
+
 export async function handle(req,res,store) {
   try {
     res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','no-referrer'); res.setHeader('X-Frame-Options','DENY');
@@ -88,11 +100,10 @@ export async function handle(req,res,store) {
     const url = new URL(req.url,'http://localhost');
     if (!url.pathname.startsWith('/api/')) {
       if (!['GET','HEAD'].includes(req.method)) fail('Method not allowed.',405);
-      const names = {'/':'index.html','/app.js':'app.js','/i18n.js':'i18n.js','/currencies.js':'currencies.js','/style.css':'style.css','/family-gift-logo.png':'family-gift-logo.png','/family-gift-icon.png':'family-gift-icon.png','/christmas-evergreen.jpg':'christmas-evergreen.jpg','/christmas-bell.png':'christmas-bell.png'};
-      const file=names[url.pathname]; if (!file) fail('Page not found.',404);
+      const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      if (!staticFiles.has(file)) fail('Page not found.',404);
       const data=await readFile(resolve('public',file));
-      const type = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg'}[extname(file)];
-      res.setHeader('Content-Type',type); res.end(req.method==='HEAD'?undefined:data); return;
+      res.setHeader('Content-Type',mediaTypes[extname(file)]); res.end(req.method==='HEAD'?undefined:data); return;
     }
     if (req.method==='POST' && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) fail('Request origin is not allowed.',403);
     if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) {
