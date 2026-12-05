@@ -1,0 +1,11 @@
+[build]
+command = "npm run build"
+publish = "dist"
+[build.environment]
+NODE_VERSION = "24"
+[server]
+size = "small"
+region = "fra"
+[server.scale]
+min = 0
+max = 1
