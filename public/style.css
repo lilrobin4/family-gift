@@ -15,16 +15,18 @@
 :root {
   --ink: #202e24;
   --muted: #536055;
-  --paper: #f2eee5;
-  --surface: #fbf8f0;
-  --field: #fffcf6;
-  --line: #d9d5c8;
+  --paper: #dce8dc;
+  --paper-deep: #ccdcd1;
+  --surface: #e7f0e1;
+  --field: #eff4e9;
+  --line: #b7cabb;
+  --field-line: #758c7b;
   --pine: #284638;
   --pine-dark: #142d22;
   --berry: #943343;
   --cream: #f8ecd6;
   --rose: #f3e3e0;
-  --sage: #e3ebdf;
+  --sage: #d4e4d4;
   --oat: #f3e8cd;
   --blue: #e4eaf0;
   --shadow: 0 18px 34px -28px #29392ebe;
@@ -40,7 +42,12 @@ html[lang='zh-CN'] {
   font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(ellipse at 6% 0%, #eef1dc, transparent 55%),
+    linear-gradient(145deg, var(--paper), var(--paper-deep));
+}
 h1, h2, h3, p { margin: 0; }
 h1, h2 { font-family: var(--display); font-weight: 500; letter-spacing: -.04em; line-height: 1.08; }
 h1, h2, h3, a, button { overflow-wrap: anywhere; }
@@ -213,7 +220,7 @@ html[lang='zh-CN'] h1 em { font-style: normal; }
   border: 1px solid #334c372b;
   border-radius: 8px;
   color: var(--pine);
-  background: #fffaf180;
+  background: #eef4e6b3;
 }
 .steps h3 { font-size: 1rem; font-weight: 720; line-height: 1.35; }
 .steps p { font-size: .88rem; color: var(--muted); }
@@ -480,7 +487,7 @@ dialog > .text-btn { margin-top: 7px; }
 form { display: grid; gap: 10px; }
 form label { display: block; font-size: .86rem; font-weight: 680; }
 form .btn { margin-top: 3px; }
-input, textarea, select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid #bdbeb0; border-radius: 6px; background: var(--field); }
+input, textarea, select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: var(--field); }
 label :is(input, textarea, select) { display: block; margin-top: 4px; font-size: 1rem; font-weight: 400; }
 textarea { min-height: 92px; resize: vertical; }
 .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
