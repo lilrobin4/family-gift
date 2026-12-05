@@ -14,7 +14,7 @@ test('Complete gift flow, permissions, private votes, persistence, and deletion'
  const base=`http://127.0.0.1:${server.address().port}/api/`;
  const call=async(path,data,token,cookie)=>{const res=await fetch(base+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(cookie?{Cookie:cookie}:{})},body:data?JSON.stringify(data):undefined});return {status:res.status,body:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};};
  try{
-  for (const [file,type] of [['christmas-gift-wrapping.webp','image/webp'],['fonts/fraunces-regular.woff2','font/woff2']]) {
+  for (const [file,type] of [['christmas-gift-wrapping-v2.webp','image/webp'],['christmas-evergreen.jpg','image/jpeg'],['fonts/fraunces-regular.woff2','font/woff2']]) {
     const asset=await fetch(new URL('/'+file,base),{method:'HEAD'});
     assert.equal(asset.status,200);
     assert.equal(asset.headers.get('content-type'),type);

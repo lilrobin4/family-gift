@@ -188,13 +188,16 @@ html[lang='zh-CN'] h1 em { font-style: normal; }
 }
 .christmas-how { margin-top: 44px; }
 .christmas-how h2 { font-size: clamp(29px, 3.5vw, 43px); margin-bottom: 19px; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.how-content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 13px; }
+.how-photo { position: relative; overflow: hidden; border-radius: 12px; background: var(--pine-dark); }
+.how-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.steps { display: grid; gap: 8px; }
 .steps article {
   display: grid;
   grid-template-columns: 38px 1fr;
   align-content: start;
   gap: 6px 12px;
-  padding: clamp(16px, 2.3vw, 24px);
+  padding: clamp(13px, 1.7vw, 19px);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--sage);
@@ -513,7 +516,8 @@ textarea { min-height: 92px; resize: vertical; }
   .christmas-hero { grid-template-columns: minmax(0, 1fr); }
   .christmas-hero h1 { font-size: clamp(43px, 9.3vw, 69px); }
   .hero-photo { min-height: 0; aspect-ratio: 1.28; }
-  .steps { grid-template-columns: 1fr; gap: 7px; }
+  .how-content { grid-template-columns: minmax(0, 1fr); }
+  .how-photo { aspect-ratio: 2 / 1; }
   .room-bar { grid-template-columns: minmax(0, 1fr); }
   .room-bar .members { justify-content: flex-end; }
   .idea-grid, .message-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -160,14 +160,17 @@ function home() {
             <button class="btn secondary" data-action="demo">${t("Explore a demo room")} <span aria-hidden="true">→</span></button>
           </div>
         </div>
-        <div class="hero-photo"><img src="/christmas-gift-wrapping.webp" alt="" width="1080" height="1350" fetchpriority="high" decoding="async"></div>
+        <div class="hero-photo"><img src="/christmas-gift-wrapping-v2.webp" alt="" width="1080" height="1350" fetchpriority="high" decoding="async"></div>
       </section>
-      <section class="how christmas-how" id="how">
-        <h2>${t("How Family Gift works")}</h2>
-        <div class="steps">
-          <article><span class="step-icon">${icon('people')}</span><h3>${t("Invite your people")}</h3><p>${t("Make a room for someone special and share the invitation with your group.")}</p></article>
-          <article><span class="step-icon">${icon('gift')}</span><h3>${t("Pick a gift together")}</h3><p>${t("Set a budget, suggest ideas, and vote. Track what everyone plans to contribute.")}</p></article>
-          <article><span class="step-icon">${icon('mail')}</span><h3>${t("Open the surprise")}</h3><p>${t("Write a shared card and give the recipient their own link to open on the day.")}</p></article>
+      <section class="christmas-how" id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">${t("How Family Gift works")}</h2>
+        <div class="how-content">
+          <div class="steps">
+            <article><span class="step-icon">${icon('people')}</span><h3>${t("Invite your people")}</h3><p>${t("Make a room for someone special and share the invitation with your group.")}</p></article>
+            <article><span class="step-icon">${icon('gift')}</span><h3>${t("Pick a gift together")}</h3><p>${t("Set a budget, suggest ideas, and vote. Track what everyone plans to contribute.")}</p></article>
+            <article><span class="step-icon">${icon('mail')}</span><h3>${t("Open the surprise")}</h3><p>${t("Write a shared card and give the recipient their own link to open on the day.")}</p></article>
+          </div>
+          <div class="how-photo"><img src="/christmas-evergreen.jpg" alt="" width="1774" height="887" loading="lazy" decoding="async"></div>
         </div>
       </section>
     </main>` + footer();

@@ -84,7 +84,7 @@ const send = (res,data,status=200) => { res.writeHead(status, {'Content-Type':'a
 const staticFiles = new Set([
   'index.html', 'app.js', 'i18n.js', 'currencies.js', 'style.css',
   'family-gift-logo.png', 'family-gift-icon.png', 'christmas-evergreen.jpg',
-  'christmas-bell.png', 'christmas-gift-wrapping.webp',
+  'christmas-bell.png', 'christmas-gift-wrapping-v2.webp',
   'fonts/fraunces-regular.woff2', 'fonts/fraunces-italic.woff2', 'fonts/fraunces-OFL.txt',
 ]);
 const mediaTypes = {
